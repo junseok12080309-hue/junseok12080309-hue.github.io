@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제이윈텍 | ComboGuard 웹 모니터</title>
+<meta name="description" content="PC에 연결한 ComboGuard의 전류, 전압, 온도와 차단 상태를 브라우저에서 확인합니다.">
+<meta name="theme-color" content="#14171a">
+<link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="monitor.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="../index.html"><img src="../images/logo-white.svg" alt="제이윈텍 홈페이지로" width="118" height="36"></a>
+  <div class="link">
+    <label>제품 주소 <input id="addr" type="number" min="1" max="32" value="1" inputmode="numeric"></label>
+    <label>갱신 <select id="rate"><option value="500">0.5초</option><option value="1000" selected>1초</option><option value="2000">2초</option><option value="5000">5초</option></select></label>
+    <button id="demo" class="b">데모 보기</button>
+    <button id="conn" class="b main">제품 연결</button>
+  </div>
+</header>
+
+<main>
+  <p id="nosup" class="nosup" hidden>이 브라우저에서는 제품을 연결할 수 없습니다. <b>PC의 크롬이나 엣지</b>에서 열어 주세요. 데모는 여기서도 볼 수 있습니다.</p>
+
+  <section id="state" class="state" role="status"><i id="stI">–</i><div><h1 id="stT">연결되지 않음</h1><p id="stS"></p></div><b id="demoTag" hidden>데모 · 모의 데이터</b></section>
+
+  <div class="tabs" role="tablist" aria-label="화면">
+    <button role="tab" id="t0" aria-controls="p0" aria-selected="true">측정값</button>
+    <button role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">설정</button>
+    <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">펌웨어</button>
+  </div>
+
+  <div id="p0" role="tabpanel" aria-labelledby="t0">
+    <div id="chs" class="chs"></div>
+    <dl class="nums">
+      <div><dt>입력 전압</dt><dd><b id="nV">–</b> V</dd></div>
+      <div><dt>온도</dt><dd><b id="nT">–</b> ℃</dd></div>
+      <div><dt>사용 시간</dt><dd><b id="nH">–</b> 시간</dd></div>
+      <div><dt>제품 알림</dt><dd><b id="nM" class="txt">–</b></dd></div>
+      <div><dt>모델</dt><dd><b id="nP" class="txt">–</b></dd></div>
+    </dl>
+    <section class="card graph">
+      <div class="head"><select id="what" aria-label="그래프 항목"><option value="i">채널 전류 (A)</option><option value="v">입력 전압 (V)</option><option value="temp">온도 (℃)</option></select>
+        <span id="legend" class="legend"></span>
+        <select id="span" aria-label="그래프 기간"><option value="60">최근 1분</option><option value="300" selected>최근 5분</option><option value="1800">최근 30분</option></select>
+        <button id="csv" class="b" disabled>CSV 저장</button></div>
+      <canvas id="cv" role="img" aria-label="측정값 그래프"></canvas>
+      <p class="hint" id="count">측정 기록 0건. 이 창을 닫으면 사라집니다.</p>
+    </section>
+  </div>
+
+  <div id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+    <p class="lead">적용을 누르면 제품에 바로 반영됩니다. 전원을 꺼도 남기려면 <b>제품에 저장</b>을 눌러 주세요.</p>
+    <div id="sets" class="sets"></div>
+    <div class="acts"><button id="save" class="b main">제품에 저장</button><button id="reset" class="b">에러 리셋</button><button id="peak" class="b">최대 전류 기록 지우기</button></div>
+    <p class="hint">에러를 리셋하면 켜기로 설정된 채널의 출력이 다시 나옵니다.</p>
+  </div>
+
+  <div id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <div class="two">
+      <section class="card">
+        <h2>펌웨어 다운로드</h2>
+        <p class="hint">제이윈텍에서 받은 펌웨어 파일(.bin)을 골라 주세요. 파일은 이 PC에서 제품으로만 보내고, 인터넷으로 올리지 않습니다.</p>
+        <div class="acts"><label class="b file">파일 선택<input id="fw" type="file" accept=".bin"></label><span id="fwN" class="fwn">선택한 파일 없음</span></div>
+        <div class="acts"><button id="go" class="b main" disabled>다운로드 시작</button><button id="ver" class="b">제품 버전 읽기</button><button id="ob" class="b">옵션 바이트 읽기</button><button id="stop" class="b" hidden>취소</button></div>
+        <div id="fwBox" class="fwbox" role="status" hidden><b id="fwT"></b><progress id="fwP" max="1" value="0"></progress><p id="fwS"></p></div>
+        <p class="vers" id="vers" hidden></p>
+        <dl id="obs" class="obs" hidden></dl>
+      </section>
+      <section class="card">
+        <h2>순서</h2>
+        <ol>
+          <li>제품의 AC 전원을 끄고 부하를 분리합니다.</li>
+          <li>PC를 제품 윗면의 RS422 IN에 연결합니다.</li>
+          <li><b>다운로드 시작</b>을 누르고 포트를 고릅니다.</li>
+          <li>제품의 <b>Reset 버튼을 먼저 누르고</b>, 누른 채 AC 전원을 켭니다. LCD의 값이 모두 0이면 부트 모드입니다.</li>
+          <li>지우기, 쓰기, 검증이 자동으로 진행됩니다. 끝날 때까지 전원과 통신선, 이 창을 그대로 두세요.</li>
+          <li>끝나면 새 펌웨어가 바로 실행됩니다. LCD에서 버전을 확인하세요.</li>
+        </ol>
+        <p class="hint">켜기로 저장된 채널은 다운로드가 끝나자마자 출력이 나옵니다. 제품에 저장된 설정값은 지워지지 않습니다.</p>
+        <p class="hint">제품 버전 읽기도 같은 방법으로 부트 모드에서 합니다. 읽기만 하고 펌웨어는 바꾸지 않습니다.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlg"><h2 id="dT"></h2><p id="dS"></p><div class="acts"><button id="dY" class="b main"></button><button id="dN" class="b">닫기</button></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
