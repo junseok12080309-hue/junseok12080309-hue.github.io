@@ -64,8 +64,9 @@
     <div class="two">
       <section class="card">
         <h2>펌웨어 다운로드</h2>
-        <p class="hint">제이윈텍에서 받은 펌웨어 파일(.bin)을 골라 주세요. 파일은 이 PC에서 제품으로만 보내고, 인터넷으로 올리지 않습니다.</p>
-        <div class="acts"><label class="b file">파일 선택<input id="fw" type="file" accept=".bin"></label><span id="fwN" class="fwn">선택한 파일 없음</span></div>
+        <p class="hint">쓸 버전을 고르세요. 목록에 없는 버전은 펌웨어 파일(.bin)을 추가하면 됩니다. V1.0.5 이상만 쓸 수 있습니다. 추가한 파일은 이 브라우저에만 저장되고, 인터넷으로 올리지 않습니다.</p>
+        <div class="acts"><select id="fwL" aria-label="펌웨어 버전"></select><label class="b file">파일 추가<input id="fw" type="file" accept=".bin"></label><button id="fwD" class="b" hidden>목록에서 빼기</button></div>
+        <p id="fwN" class="fwn">펌웨어 목록을 불러오는 중</p>
         <div class="acts"><button id="go" class="b main" disabled>다운로드 시작</button><button id="ver" class="b">제품 버전 읽기</button><button id="ob" class="b">옵션 바이트 읽기</button><button id="stop" class="b" hidden>취소</button></div>
         <div id="fwBox" class="fwbox" role="status" hidden><b id="fwT"></b><progress id="fwP" max="1" value="0"></progress><p id="fwS"></p></div>
         <p class="vers" id="vers" hidden></p>

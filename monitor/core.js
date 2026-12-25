@@ -55,14 +55,14 @@ const PARAMS = [
   { g: '차단 전류', n: 'CH1', u: 'A', set: 0xB1, get: 0xD2, i: 0, min: 0.1, max: 4, d: 2 },
   { g: '차단 전류', n: 'CH2', u: 'A', set: 0xB2, get: 0xD2, i: 1, min: 0.1, max: 4, d: 2 },
   { g: '차단 전류', n: 'CH3', u: 'A', set: 0xB3, get: 0xD2, i: 2, min: 0.1, max: 4, d: 2 },
-  { g: '차단 전압', n: '최소', u: 'V', set: 0xB4, i: 0, min: 22, max: 23, d: 1, only: 2 },
-  { g: '차단 전압', n: '최대', u: 'V', set: 0xB5, i: 0, min: 24.5, max: 25.5, d: 1, only: 2 },
+  { g: '차단 전압', n: '최소', u: 'V', set: 0xB4, get: 0xE3, i: 0, min: 21, max: 23, d: 1, only: 2 },
+  { g: '차단 전압', n: '최대', u: 'V', set: 0xB5, get: 0xE3, i: 1, min: 24.5, max: 25.5, d: 1, only: 2 },
   { g: '표시 필터', n: 'CH1', u: '', set: 0xB9, get: 0xD8, i: 0, min: 0.1, max: 1, d: 2 },
   { g: '표시 필터', n: 'CH2', u: '', set: 0xBA, get: 0xD8, i: 1, min: 0.1, max: 1, d: 2 },
   { g: '표시 필터', n: 'CH3', u: '', set: 0xBB, get: 0xD8, i: 2, min: 0.1, max: 1, d: 2 },
   { g: '표시 필터', n: '전압·온도', u: '', set: 0xBC, get: 0xD9, i: 0, min: 0.1, max: 1, d: 2 },
 ];
-const READ = { 0xD1: 12, 0xD2: 12, 0xD3: 4, 0xD4: 3, 0xD5: 4, 0xD6: 4, 0xD7: 1, 0xD8: 12, 0xD9: 4, 0xDE: 1, 0xDF: 12, 0xE1: 4, 0xE2: 1 };
+const READ = { 0xD1: 12, 0xD2: 12, 0xD3: 4, 0xD4: 3, 0xD5: 4, 0xD6: 4, 0xD7: 1, 0xD8: 12, 0xD9: 4, 0xDE: 1, 0xDF: 12, 0xE1: 4, 0xE2: 1, 0xE3: 8 };
 const WRITE = { 0xB1: 4, 0xB2: 4, 0xB3: 4, 0xB4: 4, 0xB5: 4, 0xB6: 1, 0xB7: 1, 0xB8: 1, 0xB9: 4, 0xBA: 4, 0xBB: 4, 0xBC: 4, 0xC6: 0, 0xC7: 0, 0xCA: 0 };
 /* 없는 명령이나 범위를 벗어난 값이 제품으로 나가지 않게 보내기 직전에 확인 */
 function check(cmd, data) {
@@ -104,7 +104,7 @@ class Protocol {
     return null;
   }
 }
-const SLOW = [0xD2, 0xDF, 0xE2, 0xDE, 0xD6, 0xD8, 0xD9, 0xE1];
+const SLOW = [0xD2, 0xDF, 0xE2, 0xDE, 0xD6, 0xD8, 0xD9, 0xE1, 0xE3];
 class Poller {
   /* open() : 새 링크를 여는 함수. 통신선이 빠지면 다시 부른다 */
   constructor(open, addr, on) { this.open = open; this.addr = addr; this.on = on; this.every = 1000; this.q = []; this.slow = {}; this.skip = {}; this.pos = 0; this.all = true; this.stopping = false; }
@@ -169,7 +169,7 @@ class DemoLink {
   constructor() {
     this.t0 = performance.now(); this.err = 0; this.errAt = 40; this.out = [];
     const F = (...v) => v.flatMap(enc);
-    this.F = F; this.mem = { 0xD2: F(3, 2.5, 4), 0xD4: [1, 1, 0], 0xD8: F(.5, .5, .5), 0xD9: F(.7), 0xDE: [0], 0xDF: F(1.93, 2.31, 0), 0xD6: [4, 5, 0, 0], 0xE1: [2, 24, 3, 4], 0xE2: [0] };
+    this.F = F; this.mem = { 0xD2: F(3, 2.5, 4), 0xD4: [1, 1, 0], 0xD8: F(.5, .5, .5), 0xD9: F(.7), 0xDE: [0], 0xDF: F(1.93, 2.31, 0), 0xD6: [4, 5, 0, 0], 0xE1: [2, 24, 3, 4], 0xE2: [0], 0xE3: F(22, 25.5) };
   }
   discard() { this.out = []; } async close() { }
   async byte(ms) { if (!this.out.length) { await sleep(ms); return -1; } return this.out.shift(); }
