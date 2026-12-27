@@ -54,7 +54,7 @@ function show() {
   sets(live); ['save', 'reset', 'peak'].forEach(x => $(x).disabled = !live || busy);
   $('conn').textContent = poller && !demo ? '연결 끊기' : '제품 연결'; $('conn').disabled = !navigator.serial || demo && !!poller || !!fl; $('demo').textContent = demo && poller ? '데모 끝내기' : '데모 보기'; $('demo').disabled = !!fl || !!poller && !demo; $('addr').disabled = !!poller;
   $('csv').disabled = !rows.length; $('count').textContent = `측정 기록 ${rows.length.toLocaleString()}건. 이 창을 닫으면 사라집니다.`;
-  $('go').disabled = !fw || !!fl || !navigator.serial; $('ob').disabled = $('ver').disabled = !!fl || !navigator.serial; $('fw').disabled = $('fwL').disabled = $('fwD').disabled = !!fl; $('stop').hidden = !fl || fl.touched;
+  $('go').disabled = !fw || !!fl || !navigator.serial; $('ob').disabled = $('ver').disabled = !!fl || !navigator.serial; $('fw').disabled = !!fl; $('stop').hidden = !fl || fl.touched;
 }
 
 /* ---------- 설정 ---------- */
@@ -133,42 +133,18 @@ $('csv').onclick = () => {
 };
 
 /* ---------- 펌웨어 ---------- */
-let fwAll = [];                                            // 홈페이지에 저장된 펌웨어 + 이 브라우저에 추가한 펌웨어, 최신 버전부터
 const ver = x => (x.version.match(/^V(\d+)\.(\d+)\.(\d+)$/) || [0, 0, 0, 0]).slice(1).reduce((s, v) => s * 1000 + +v, 0), fwDay = n => { const m = n.match(/_(\d\d)(\d\d)(\d\d)(?!\d)/); return m ? `20${m[1]}.${m[2]}.${m[3]}` : ''; };
-const sameFw = (a, b) => a.size === b.size && a.data.every((x, i) => x === b.data[i]);
-const box = (mode, run) => new Promise((ok, no) => {       // 추가한 파일을 이 브라우저에 보관
-  const o = indexedDB.open('comboguard', 1); o.onupgradeneeded = () => o.result.createObjectStore('fw', { autoIncrement: true }); o.onerror = () => no(o.error);
-  o.onsuccess = () => { const d = o.result, t = d.transaction('fw', mode), r = run(t.objectStore('fw')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; };
-});
-function fwPut(x) { const old = fwAll.find(y => sameFw(x, y)); if (old) return old; fwAll.push(x); fwAll.sort((a, b) => ver(b) - ver(a) || b.day.localeCompare(a.day)); return x; }
-function fwShow() {
-  $('fwL').replaceChildren(...fwAll.map((x, i) => new Option([x.version, x.day, x.added && '추가한 파일'].filter(Boolean).join(' · '), i))); $('fwL').value = fwAll.indexOf(fw); $('fwL').hidden = !fwAll.length; $('fwD').hidden = !fw || !fw.added;
-  const top = fwAll.find(x => !x.added);
-  $('fwN').textContent = !fw ? '저장된 펌웨어를 불러오지 못했습니다. 인터넷 연결을 확인하거나 파일을 추가해 주세요.' : `${fw.model} · ${fw.version} · ${fw.size.toLocaleString()} 바이트` + (top && ver(fw) < ver(top) ? ` · 이전 버전입니다 (최신 ${top.version})` : ''); show();
-}
-const MIN = 'V1.0.5';                                     // 이보다 이전 버전은 목록에 넣지 않고 다운로드도 막는다
-const fwMake = (data, name, added) => { const x = Object.assign(C.parseFw(data, name), { day: fwDay(name), added, name }); if (ver(x) < ver({ version: MIN })) throw new Error(`${MIN} 이상의 펌웨어만 쓸 수 있습니다.\n고른 파일: ${x.version}`); return x; };
-async function fwLoad() {
-  let list = []; try { const r = await fetch('firmware/list.json', { cache: 'no-cache' }); if (r.ok) list = await r.json(); } catch (e) { }
-  await Promise.all(list.map(async x => { try { const r = await fetch('firmware/' + x.file, { cache: 'no-cache' }), d = new Uint8Array(await r.arrayBuffer()); if (r.ok && d.length === x.size) fwPut(fwMake(d, x.file, false)); } catch (e) { } }));
-  const first = fwAll[0];                                  // 처음에는 홈페이지의 최신 버전
-  try { const k = await box('readonly', s => s.getAllKeys()), v = await box('readonly', s => s.getAll()); v.forEach((x, i) => { try { const y = fwMake(x.data, x.name, true); y.key = k[i]; fwPut(y); } catch (e) { } }); } catch (e) { }
-  if (!fw) fw = first || fwAll[0] || null; fwShow();
-}
-$('fwL').onchange = () => { fw = fwAll[+$('fwL').value]; fwShow(); };
-$('fw').onchange = async e => {
+const MIN = 'V1.0.5';                                     // 이보다 이전 버전은 다운로드를 막는다
+function fwShow() { $('fwN').textContent = fw ? [fw.version, fw.model, fw.name, fw.day, `${fw.size.toLocaleString()} 바이트`].filter(Boolean).join(' · ') : '고른 파일이 없습니다.'; show(); }
+$('fw').onchange = async e => {                            // 고른 파일은 이 창에서만 쓰고 저장하지 않는다
   const f = e.target.files[0]; if (!f) return;
   try {
-    const x = fwMake(new Uint8Array(await f.arrayBuffer()), f.name, true); fw = fwPut(x);
-    if (fw === x) try { x.key = await box('readwrite', s => s.add({ name: f.name, data: x.data.slice(0, x.size) })); } catch (q) { toast('이 브라우저에 저장하지 못했습니다. 이 창을 닫으면 목록에서 사라집니다.'); }
+    const x = Object.assign(C.parseFw(new Uint8Array(await f.arrayBuffer()), f.name), { day: fwDay(f.name), name: f.name });
+    if (ver(x) < ver({ version: MIN })) throw new Error(`${MIN} 이상의 펌웨어만 쓸 수 있습니다.\n고른 파일: ${x.version}`); fw = x;
   } catch (x) { tell('이 파일은 쓸 수 없습니다', x.message); }
   e.target.value = ''; fwShow();
 };
-$('fwD').onclick = async () => {
-  const x = fw; if (!x || !x.added || !await tell('목록에서 뺄까요?', `${x.name}\n이 브라우저에 저장된 파일만 지웁니다. 원래 파일은 그대로 있습니다.`, '빼기')) return;
-  try { if (x.key !== undefined) await box('readwrite', s => s.delete(x.key)); } catch (e) { tell('지우지 못했습니다', '잠시 뒤 다시 해 주세요.'); return; }
-  fwAll = fwAll.filter(y => y !== x); fw = fwAll.find(y => !y.added) || fwAll[0] || null; fwShow();
-};
+try { indexedDB.deleteDatabase('comboguard'); } catch (e) { }   // 예전에 이 브라우저에 저장해 두던 파일을 지움
 const fws = (t, s, p) => { $('fwBox').hidden = false; $('fwT').textContent = t; $('fwS').textContent = s; const b = $('fwP'); b.hidden = p === undefined; if (p < 0) b.removeAttribute('value'); else if (p !== undefined) b.value = p; };
 function obs(o) { const d = $('obs'); d.hidden = !o; if (o) d.innerHTML = `<dd class="v">${o.ok ? '✓' : '⚠'} ${o.text}</dd>` + (o.prot ? '' : `<dt>nBOOT_SEL</dt><dd>${o.sel}</dd><dt>nBOOT1</dt><dd>${o.b1}</dd><dt>nBOOT0</dt><dd>${o.b0}</dd><dt>RDP</dt><dd>0x${o.rdp.toString(16).toUpperCase()}</dd>`); }
 function vers(o, img) {          // 제품 안의 버전과 고른 파일의 버전
@@ -193,5 +169,5 @@ async function flash(img, any, version) {
 }
 $('go').onclick = () => flash(fw, false); $('ob').onclick = () => flash(null, false); $('ver').onclick = () => flash(null, false, true); $('stop').onclick = () => { if (fl) fl.cancel = true; };
 
-$('nosup').hidden = !!navigator.serial; show(); draw(); fwLoad();
+$('nosup').hidden = !!navigator.serial; show(); draw();
 })();

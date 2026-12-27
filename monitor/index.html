@@ -64,9 +64,9 @@
     <div class="two">
       <section class="card">
         <h2>펌웨어 다운로드</h2>
-        <p class="hint">쓸 버전을 고르세요. 목록에 없는 버전은 펌웨어 파일(.bin)을 추가하면 됩니다. V1.0.5 이상만 쓸 수 있습니다. 추가한 파일은 이 브라우저에만 저장되고, 인터넷으로 올리지 않습니다.</p>
-        <div class="acts"><select id="fwL" aria-label="펌웨어 버전"></select><label class="b file">파일 추가<input id="fw" type="file" accept=".bin"></label><button id="fwD" class="b" hidden>목록에서 빼기</button></div>
-        <p id="fwN" class="fwn">펌웨어 목록을 불러오는 중</p>
+        <p class="hint">PC에 있는 펌웨어 파일(.bin)을 고르세요. V1.0.5 이상만 쓸 수 있습니다. 고른 파일은 제품에 쓸 때만 사용하고, 저장하거나 인터넷으로 올리지 않습니다.</p>
+        <div class="acts"><label class="b file">파일 찾기<input id="fw" type="file" accept=".bin"></label></div>
+        <p id="fwN" class="fwn">고른 파일이 없습니다.</p>
         <div class="acts"><button id="go" class="b main" disabled>다운로드 시작</button><button id="ver" class="b">제품 버전 읽기</button><button id="ob" class="b">옵션 바이트 읽기</button><button id="stop" class="b" hidden>취소</button></div>
         <div id="fwBox" class="fwbox" role="status" hidden><b id="fwT"></b><progress id="fwP" max="1" value="0"></progress><p id="fwS"></p></div>
         <p class="vers" id="vers" hidden></p>
@@ -77,7 +77,7 @@
         <ol>
           <li>제품의 AC 전원을 끄고 부하를 분리합니다.</li>
           <li>PC를 제품 윗면의 RS422 IN에 연결합니다.</li>
-          <li><b>다운로드 시작</b>을 누르고 포트를 고릅니다.</li>
+          <li><b>파일 찾기</b>로 펌웨어 파일을 고르고, <b>다운로드 시작</b>을 누른 뒤 포트를 고릅니다.</li>
           <li>제품의 <b>Reset 버튼을 먼저 누르고</b>, 누른 채 AC 전원을 켭니다. LCD의 값이 모두 0이면 부트 모드입니다.</li>
           <li>지우기, 쓰기, 검증이 자동으로 진행됩니다. 끝날 때까지 전원과 통신선, 이 창을 그대로 두세요.</li>
           <li>끝나면 새 펌웨어가 바로 실행됩니다. LCD에서 버전을 확인하세요.</li>
