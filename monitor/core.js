@@ -1,5 +1,5 @@
 /* ComboGuard 웹 모니터 : 제품과의 통신 (화면과 분리된 부분)
-   - 모니터링 : 115200 8N1, 패킷 A1 주소 명령 길이 데이터 0D
+   - 모니터링 : 115200 8N1, 패킷 A1 주소 명령 길이 데이터 CRC(2) 0D
    - 펌웨어   : STM32 부트로더 (ST AN3155), 115200 8E1 */
 (function (root) {
 'use strict';
@@ -72,7 +72,9 @@ function check(cmd, data) {
   if (p) { const v = f32(data); if (!(v >= p.min - 1e-6 && v <= p.max + 1e-6)) throw new RangeError('설정할 수 있는 범위를 벗어났습니다.'); }
   if (cmd >= 0xB6 && cmd <= 0xB8 && data[0] > 1) throw new RangeError('보낼 수 없는 값입니다.');
 }
-const build = (addr, cmd, data) => [0xA1, addr, cmd, data.length, ...data, 0x0D];
+/* 패킷 : A1 , 주소 , 명령 , 길이 , 데이터 , CRC-16( 하위 , 상위 ) , 0D. CRC-16/Modbus , A1부터 데이터 끝까지 */
+const crc16 = b => { let c = 0xFFFF; for (const x of b) { c ^= x; for (let i = 0; i < 8; i++) c = c & 1 ? c >> 1 ^ 0xA001 : c >> 1; } return c; };
+const build = (addr, cmd, data) => { const b = [0xA1, addr, cmd, data.length, ...data], c = crc16(b); return [...b, c & 255, c >> 8, 0x0D]; };
 class Protocol {
   constructor(link, addr) { this.link = link; this.addr = addr; this.rx = []; }
   async ask(cmd, data = [], ms = 300) {
@@ -81,9 +83,9 @@ class Protocol {
     this.rx = []; this.link.discard(); await this.link.write(req);
     let echo = this.echo && data.length > 0;
     for (;;) {
-      const left = end - performance.now(); if (left <= 0) return null;
-      const b = await this.link.byte(left); if (b < 0) return null;
-      this.rx.push(b);
+      const left = end - performance.now();
+      const b = left > 0 ? await this.link.byte(left) : -1;
+      if (b >= 0) this.rx.push(b); else { if (!this.rx.length) return null; if (end - performance.now() > 0) continue; this.rx.shift(); }   // 노이즈가 시작 문자처럼 보여 응답을 가린 경우 : 끝나기 전에 나머지를 다시 살펴본다
       for (let f; (f = this.next());) {
         if (f[3] === 0) { if (f[1] === this.addr && f[2] === cmd) this.echo = true; continue; }   // 보낸 것이 되돌아오는 변환기
         if (echo && f.length === req.length && f.every((x, i) => x === req[i])) { echo = false; continue; }
@@ -97,9 +99,9 @@ class Protocol {
       if (r[0] !== 0xA1) { r.shift(); continue; }
       if (r.length < 4) return null;
       const n = r[3]; if (n > 32) { r.shift(); continue; }
-      if (r.length < 5 + n) return null;
-      if (r[4 + n] !== 0x0D) { r.shift(); continue; }
-      return r.splice(0, 5 + n);
+      if (r.length < 7 + n) return null;
+      if (r[6 + n] !== 0x0D || (r[4 + n] | r[5 + n] << 8) !== crc16(r.slice(0, 4 + n))) { r.shift(); continue; }
+      return r.splice(0, 7 + n);
     }
     return null;
   }
@@ -139,7 +141,8 @@ class Poller {
   async write(p, w) {
     /* 전부 저장(C6)은 실패해도 제품이 성공으로 답하므로 알림 코드로 다시 확인 */
     const before = w.cmd === 0xC6 ? await p.ask(0xDE) : null;
-    const d = await p.ask(w.cmd, w.data, w.cmd === 0xC7 ? 4000 : w.cmd === 0xC6 ? 2500 : 600);
+    const ms = w.cmd === 0xC7 ? 4000 : w.cmd === 0xC6 ? 2500 : 600; let d = await p.ask(w.cmd, w.data, ms);
+    if (!d && w.cmd < 0xC0) d = await p.ask(w.cmd, w.data, ms);   // 설정과 ON/OFF는 두 번 실행돼도 결과가 같으므로 한 번 더 보낸다
     if (!d) return 'none'; if (d[0] !== 1) return 'fail'; if (w.cmd !== 0xC6) return 'pass';
     const after = await p.ask(0xDE);
     if (!before || !after) return 'unsure';
@@ -298,7 +301,7 @@ const ERR = ['정상', 'CH1 단락', 'CH2 단락', 'CH3 단락', 'CH1 과전류'
 const MASK = [0, 1, 2, 4, 1, 2, 4, 0, 0, 0, 3, 5, 6, 7];
 const MSG = { 0x00: '없음', 0x11: '설정값 읽기 실패', 0x13: '사용 시간 저장 실패', 0x16: 'CH1 차단 전류 범위 벗어남', 0x17: 'CH2 차단 전류 범위 벗어남', 0x18: 'CH3 차단 전류 범위 벗어남', 0x19: '최소 전압 범위 벗어남', 0x1A: '최대 전압 범위 벗어남', 0x1B: 'CH1 필터 범위 벗어남', 0x1C: 'CH2 필터 범위 벗어남', 0x1D: 'CH3 필터 범위 벗어남', 0x1E: '전압 필터 범위 벗어남', 0x1F: 'CH1 게인 또는 필터 저장 확인 필요', 0x20: 'CH2 게인 또는 설정 저장 확인 필요', 0x21: 'CH3 게인 확인 필요', 0x22: '전압 게인 또는 PC 통신 확인 필요', 0x23: 'CH1 오프셋 또는 LCD 통신 확인 필요', 0x24: 'CH2 오프셋 확인 필요', 0x25: 'CH3 오프셋 확인 필요', 0x26: '전압 오프셋 확인 필요' };
 root.CG = {
-  WebLink, Protocol, Poller, DemoLink, Flasher, FlashError, Mismatch, PARAMS, parseFw, options, findModel, build, enc, f32, u32, sleep, check,
+  WebLink, Protocol, Poller, DemoLink, Flasher, FlashError, Mismatch, PARAMS, parseFw, options, findModel, build, crc16, enc, f32, u32, sleep, check,
   errName: e => ERR[e] || '알 수 없는 에러 (' + e + ')', hits: (e, c) => (MASK[e] || 0) >> c & 1, msgName: m => MSG[m] || '알 수 없는 알림 (0x' + m.toString(16).toUpperCase() + ')',
   model: id => ({ 1: 'HVSCP1-160-12-3', 2: 'HVSCP1-300-24-3', 3: 'HVSCP1-6A-3' })[id] || '제품 ID ' + id,
 };
