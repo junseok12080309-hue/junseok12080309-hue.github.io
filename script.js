@@ -23,6 +23,21 @@
     }
   });
 
+  /* 제품 구성: 버튼을 누를 때만 3D를 불러옴 */
+  const stage = $('stage'), b3 = $('open3d');
+  if (stage && b3) b3.onclick = () => {
+    const old = stage.querySelector('iframe');
+    if (old) old.remove();
+    else {
+      const f = document.createElement('iframe');
+      f.src = 'structure.html?embed=1&open=1';
+      f.title = 'ComboGuard 3D 제품 구성';
+      stage.append(f);
+    }
+    stage.classList.toggle('on', !old);
+    b3.textContent = old ? '3D로 보기' : '그림으로 보기';
+  };
+
   /* 휴대폰 메뉴 */
   const nav = $('nav'), mb = $('menuBtn');
   const menu = open => { nav.classList.toggle('open', open); mb.setAttribute('aria-expanded', open); mb.textContent = open ? '닫기' : '메뉴'; };

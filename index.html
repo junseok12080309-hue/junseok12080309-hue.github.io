@@ -20,6 +20,7 @@
   <button class="menu" id="menuBtn" aria-expanded="false" aria-controls="nav">메뉴</button>
   <nav id="nav" aria-label="주요 메뉴">
     <a href="#product">제품</a>
+    <a href="#structure">제품 구성</a>
     <a href="#try">화면 체험</a>
     <a href="monitor/index.html">웹 모니터</a>
     <a href="#spec">사양</a>
@@ -53,7 +54,11 @@
 </section>
 
 <section class="inside" id="product">
-  <img src="images/inside.webp" width="1300" height="1490" loading="lazy" alt="앞쪽에 CP, 뒤쪽에 SMPS가 들어 있는 ComboGuard 내부 투시도">
+  <figure class="cutview">
+    <img src="images/inside-clear.webp" width="1300" height="1430" loading="lazy" alt="케이스를 투명하게 그려 앞쪽의 전자식 CP와 뒤쪽의 SMPS가 보이는 ComboGuard">
+    <span class="tag cp" aria-hidden="true">전자식 CP</span>
+    <span class="tag ps" aria-hidden="true">SMPS</span>
+  </figure>
   <div>
     <h2>따로 달던 두 장치가 케이스 하나에 들어갑니다</h2>
     <p class="lead">배선과 설치 작업이 줄고, 제어반 안의 자리도 덜 차지합니다. 35&nbsp;mm DIN 레일에 바로 답니다.</p>
@@ -62,6 +67,36 @@
       <div><dt>앞쪽, 전자식 CP</dt><dd>출력을 3개 채널로 나누고, 채널마다 전류를 재서 단락이나 과전류가 생기면 차단합니다.</dd></div>
     </dl>
   </div>
+</section>
+
+<section class="struct" id="structure">
+  <h2>안쪽은 이렇게 구성됩니다</h2>
+  <p class="lead">3D로 열면 제품을 돌려 보고, 조립된 모습과 펼친 모습을 번갈아 볼 수 있습니다.</p>
+  <div class="stage" id="stage">
+    <picture>
+      <source media="(max-width:860px)" srcset="images/structure-s.webp">
+      <img src="images/structure.webp" width="2200" height="1234" loading="lazy" alt="ComboGuard 분해 구성도. 앞쪽부터 아크릴, 프레임, LCD, 메인 기판, 보조 기판, 전원 모듈, 케이스, DIN 레일 브래킷 순서로 놓여 있습니다.">
+    </picture>
+  </div>
+  <div class="acts"><button type="button" class="btn" id="open3d" aria-controls="stage">3D로 보기</button></div>
+  <ol class="names">
+    <li>전면 아크릴</li>
+    <li>전면 프레임</li>
+    <li>터치 LCD</li>
+    <li>메인 기판</li>
+    <li>3CH DC 출력 단자</li>
+    <li>AC 입력 단자</li>
+    <li>RESET 스위치</li>
+    <li>보조 기판</li>
+    <li>RS422 입력/출력</li>
+    <li>종단저항 스위치</li>
+    <li>상부 커버</li>
+    <li>본체 케이스</li>
+    <li>냉각팬</li>
+    <li>하부 커버</li>
+    <li>DIN 레일 브래킷</li>
+    <li>전원 모듈 (SMPS)</li>
+  </ol>
 </section>
 
 <section class="try" id="try">
@@ -127,10 +162,10 @@
 <section class="link">
   <div>
     <h2>RS422로 최대 32대까지 이어집니다</h2>
-    <p class="lead">위쪽 IN, OUT 단자를 차례로 이으면(데이지 체인) 멀리서도 여러 대를 함께 관리할 수 있습니다. 종단저항은 스위치로 켜고 끕니다.</p>
+    <p class="lead">위쪽 IN, OUT 단자를 차례로 이으면(데이지 체인) 멀리서도 여러 대를 함께 관리할 수 있습니다. 종단저항 스위치는 ON 상태로 출하됩니다. 여러 대를 이을 때는 마지막 제품만 ON으로 두고, 나머지는 OFF로 바꿔 주세요.</p>
     <div class="chain" id="chain" role="img" aria-label="ComboGuard 32대가 차례로 연결된 그림"></div>
   </div>
-  <img src="images/ports.webp" width="405" height="612" loading="lazy" alt="제품 윗면의 RS422 IN, OUT 단자와 종단저항 스위치">
+  <img src="images/ports.webp" width="766" height="1116" loading="lazy" alt="제품 윗면의 RS422 IN, OUT 단자와 ON 위치의 종단저항 스위치, CE와 KC 마크">
 </section>
 
 <section class="web" id="web">
@@ -160,6 +195,7 @@
         <tr><th scope="row">효율 (Typ.)</th><td colspan="2">93 %</td></tr>
         <tr><th scope="row">역률 (전부하)</th><td colspan="2">0.95 초과 (230 VAC), 0.98 초과 (115 VAC)</td></tr>
         <tr><th scope="row">통신·표시</th><td colspan="2">RS422, 터치 LCD</td></tr>
+        <tr><th scope="row">인증</th><td colspan="2">CE, KC</td></tr>
         <tr><th scope="row">사용 온도</th><td colspan="2">-25~70 ℃ (50 ℃ 이하 권장, 실내용)</td></tr>
         <tr><th scope="row">사용 습도</th><td colspan="2">20~90 % RH (이슬 맺힘 없을 것)</td></tr>
         <tr><th scope="row">설치</th><td colspan="2">DIN 레일</td></tr>
